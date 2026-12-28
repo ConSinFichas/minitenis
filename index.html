@@ -2,62 +2,68 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>CSF - Tennis GBC</title>
 <style>
-    * { box-sizing: border-box; user-select: none; }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
         background-color: #031407;
         color: #00ff66;
         font-family: 'Courier New', Courier, monospace;
-        margin: 0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        background-image:
-            linear-gradient(rgba(0, 255, 102, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 255, 102, 0.05) 1px, transparent 1px);
-        background-size: 25px 25px;
         overflow: hidden;
     }
 
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-image:
+            linear-gradient(rgba(0, 255, 102, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 255, 102, 0.05) 1px, transparent 1px);
+        background-size: 24px 24px;
+        padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 6px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 6px);
+    }
+
     #console {
-        width: 95%;
-        max-width: 440px;
-        height: 88vh;
-        max-height: 840px;
+        width: 100%;
+        max-width: 460px;
+        height: 100%;
+        max-height: 920px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        gap: 8px;
         border: 2px solid #00ff66;
-        padding: 14px 16px;
+        padding: 10px 12px;
         background-color: #051d0d;
-        border-radius: 20px;
-        box-shadow: 0 0 25px rgba(0, 255, 102, 0.3), inset 0 0 15px rgba(0, 255, 102, 0.1);
+        border-radius: 18px;
+        box-shadow: 0 0 20px rgba(0, 255, 102, 0.25), inset 0 0 12px rgba(0, 255, 102, 0.1);
     }
 
     #music-player {
+        flex: 0 0 auto;
         border: 1px solid #00ff66;
         border-radius: 6px;
-        padding: 7px 10px;
+        padding: 6px 9px;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 9px;
         background: rgba(0, 255, 102, 0.03);
     }
 
     #play-btn-box {
         border: 1px solid #00ff66;
         border-radius: 4px;
-        width: 30px;
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 28px; height: 28px;
+        display: flex; justify-content: center; align-items: center;
         cursor: pointer;
         background: rgba(0, 255, 102, 0.1);
+        flex-shrink: 0;
     }
 
     .play-icon {
@@ -67,7 +73,6 @@
         border-left: 8px solid #00ff66;
         margin-left: 2px;
     }
-
     .play-icon.playing {
         border: none;
         border-left: 2.5px solid #00ff66;
@@ -76,66 +81,85 @@
         margin-left: 0;
     }
 
-    .track-info { flex-grow: 1; display: flex; flex-direction: column; gap: 4px; }
-    .track-name { font-size: 9px; letter-spacing: 1.5px; font-weight: bold; }
+    .track-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .track-name { font-size: 9px; letter-spacing: 1.2px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .track-bar-container { width: 100%; height: 5px; background: rgba(0, 255, 102, 0.12); border-radius: 3px; overflow: hidden; }
     .track-progress { width: 0%; height: 100%; background: #00ff66; }
 
     #game-screen {
-        border: 2px solid #00ff66;
+        flex: 1 1 auto;
+        min-height: 0;
         width: 100%;
-        aspect-ratio: 440 / 383;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 2px solid #00ff66;
         background-color: #010c05;
-        border-radius: 4px;
+        border-radius: 6px;
         overflow: hidden;
         touch-action: none;
     }
 
-    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        image-rendering: pixelated;
+        display: block;
+    }
 
     .brand-title {
+        flex: 0 0 auto;
         text-align: center;
-        font-size: 12px;
-        letter-spacing: 3px;
-        text-shadow: 0 0 8px rgba(0, 255, 102, 0.5);
+        font-size: 11px;
+        letter-spacing: 2.5px;
+        text-shadow: 0 0 8px rgba(0, 255, 102, 0.45);
     }
 
-    #controls-area { display: flex; justify-content: space-between; align-items: center; }
+    #controls-area {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2px 4px;
+    }
 
-    .d-pad { position: relative; width: 126px; height: 126px; }
+    .d-pad { position: relative; width: 114px; height: 114px; flex-shrink: 0; }
     .d-btn {
         position: absolute;
-        background: rgba(0, 255, 102, 0.06);
+        background: rgba(0, 255, 102, 0.07);
         border: 1px solid #00ff66;
         display: flex; justify-content: center; align-items: center;
-        color: #00ff66; font-size: 14px; cursor: pointer;
+        color: #00ff66; font-size: 13px; cursor: pointer;
     }
-    .d-btn.active { background: rgba(0, 255, 102, 0.3); }
-    .d-up { top: 0; left: 42px; width: 42px; height: 42px; border-radius: 5px 5px 0 0; }
-    .d-down { bottom: 0; left: 42px; width: 42px; height: 42px; border-radius: 0 0 5px 5px; }
-    .d-left { top: 42px; left: 0; width: 42px; height: 42px; border-radius: 5px 0 0 5px; }
-    .d-right { top: 42px; right: 0; width: 42px; height: 42px; border-radius: 0 5px 5px 0; }
-    .d-center { top: 42px; left: 42px; width: 42px; height: 42px; background: rgba(0, 255, 102, 0.15); }
+    .d-btn.active { background: rgba(0, 255, 102, 0.34); }
+    .d-up { top: 0; left: 38px; width: 38px; height: 38px; border-radius: 5px 5px 0 0; }
+    .d-down { bottom: 0; left: 38px; width: 38px; height: 38px; border-radius: 0 0 5px 5px; }
+    .d-left { top: 38px; left: 0; width: 38px; height: 38px; border-radius: 5px 0 0 5px; }
+    .d-right { top: 38px; right: 0; width: 38px; height: 38px; border-radius: 0 5px 5px 0; }
+    .d-center { top: 38px; left: 38px; width: 38px; height: 38px; background: rgba(0, 255, 102, 0.15); }
 
-    .action-container { display: flex; gap: 14px; align-items: flex-end; }
-    .action-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    #group-b { margin-bottom: 22px; }
+    .action-container { display: flex; gap: 12px; align-items: flex-end; }
+    .action-group { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    #group-b { margin-bottom: 18px; }
 
     .action-btn {
-        width: 64px; height: 64px; border-radius: 50%;
+        width: 58px; height: 58px; border-radius: 50%;
         border: 2px solid #00ff66;
         background: rgba(0, 255, 102, 0.08);
-        color: #00ff66; font-size: 20px; font-weight: bold;
+        color: #00ff66; font-size: 19px; font-weight: bold;
         display: flex; justify-content: center; align-items: center;
         cursor: pointer;
     }
-    .action-btn.pressed { background: rgba(0, 255, 102, 0.32); }
-    .action-label { font-size: 9px; letter-spacing: 1px; }
+    .action-btn.pressed { background: rgba(0, 255, 102, 0.35); box-shadow: 0 0 12px rgba(0, 255, 102, 0.5); }
+    .action-label { font-size: 8px; letter-spacing: 0.8px; text-align: center; }
 
     .footer-shortcuts {
+        flex: 0 0 auto;
         display: flex; justify-content: space-between;
         font-size: 8px; color: rgba(0, 255, 102, 0.65);
-        border-top: 1px dashed rgba(0, 255, 102, 0.25); padding-top: 6px;
+        border-top: 1px dashed rgba(0, 255, 102, 0.25);
+        padding-top: 4px;
     }
 </style>
 </head>
@@ -172,14 +196,14 @@
             </div>
             <div class="action-group" id="group-a">
                 <div class="action-btn" id="btn-a">A</div>
-                <span class="action-label">GOLPE / OK</span>
+                <span class="action-label" id="label-a">SAQUE / OK</span>
             </div>
         </div>
     </div>
 
     <div class="footer-shortcuts">
         <span>Flechas/WASD: Mover</span>
-        <span>A: Golpe/Elegir | B: Globo/Turbo</span>
+        <span>A: Lanzar/Golpear | B: Globo/Turbo</span>
     </div>
 </div>
 
@@ -188,13 +212,20 @@ const ROSTER = ['ciro', 'muke', 'seba', 'yani'];
 const FRAME = 64;
 const PIVOT_X = 32;
 const PIVOT_Y = 60;
+const SETS_TO_WIN = 4; // Mejor de 7 sets
+const USE_TIEBREAK = true;
 
 const COURT = {
     left: 185,
     right: 695,
+    midX: 440,
     top: 185,
     bottom: 615,
-    netY: 388
+    netY: 388,
+    topServiceY: 286,
+    bottomServiceY: 492,
+    bottomServeY: 652,
+    topServeY: 148
 };
 
 const canvas = document.getElementById('gameCanvas');
@@ -205,36 +236,57 @@ let audioEl = null;
 
 const input = { up: false, down: false, left: false, right: false, a: false, b: false };
 let prevA = false;
+let prevB = false;
 
-// Estado de selección y partido
-let screenState = 'SELECT_P1'; // 'SELECT_P1' | 'SELECT_CPU' | 'SERVE' | 'PLAY' | 'POINT_END'
+// Estados: 'SELECT_P1' | 'SELECT_CPU' | 'SERVE_READY' | 'SERVE_TOSS' | 'PLAY' | 'POINT_END' | 'MATCH_END'
+let screenState = 'SELECT_P1';
 let selectIndex = 0;
 let p1Id = 'ciro';
 let cpuId = 'muke';
-let score = { p1: 0, cpu: 0, msg: '' };
+let pointTimer = null;
 
-function makeFighter(id, isPlayer) {
+// Reglas reales de tenis
+let courtSwapped = false;
+let matchServer = 'p1';
+let currentServer = 'p1';
+let totalGamesPlayed = 0;
+let serveAttempt = 1; // 1 o 2
+let serveInFlight = false;
+let serveTargetBox = null;
+
+const match = {
+    sets: { p1: 0, cpu: 0 },
+    games: { p1: 0, cpu: 0 },
+    pts: { p1: 0, cpu: 0 },
+    tiebreak: false,
+    msg: '',
+    winner: null
+};
+
+function makeFighter(id, isPlayer, atBaseline = true) {
+    const onBottom = isPlayer ? !courtSwapped : courtSwapped;
     return {
         id,
         isPlayer,
-        x: 440,
-        y: isPlayer ? 545 : 255,
+        onBottom,
+        x: COURT.midX,
+        y: onBottom ? (atBaseline ? COURT.bottomServeY : 545) : (atBaseline ? COURT.topServeY : 255),
         vx: 0,
         vy: 0,
-        facing: isPlayer ? 'up' : 'down',
+        facing: onBottom ? 'up' : 'down',
         anim: 'idle',
         animTimer: 0,
         hitCooldown: 0,
-        dashTimer: 0,
-        swingType: 'forehand'
+        swingType: 'forehand',
+        boosted: false
     };
 }
 
-let p1 = makeFighter('ciro', true);
-let cpu = makeFighter('muke', false);
+let p1 = makeFighter('ciro', true, true);
+let cpu = makeFighter('muke', false, true);
 
 const ball = {
-    x: 440, y: 520, z: 24,
+    x: COURT.midX, y: COURT.bottomServeY - 20, z: 16,
     vx: 0, vy: 0, vz: 0,
     owner: 'p1',
     bouncesInHalf: 0,
@@ -278,144 +330,418 @@ function toggleAudio() {
     }
 }
 
-function resetServe(server) {
+function syncLabels() {
+    const labelA = document.getElementById('label-a');
+    const labelB = document.getElementById('label-b');
+    if (screenState === 'MATCH_END') {
+        labelA.textContent = 'REVANCHA';
+        labelB.textContent = 'PERSONAJES';
+        return;
+    }
+    if (screenState === 'SERVE_READY') labelA.textContent = 'LANZAR';
+    else if (screenState === 'SERVE_TOSS') labelA.textContent = 'SACAR';
+    else labelA.textContent = 'GOLPE / OK';
+
+    if (screenState === 'PLAY') {
+        labelB.textContent = p1.boosted ? 'TURBO x2' : 'GLOBO / x2';
+    } else {
+        labelB.textContent = 'VOLVER';
+    }
+}
+
+function resetMatchScore() {
+    match.sets = { p1: 0, cpu: 0 };
+    match.games = { p1: 0, cpu: 0 };
+    match.pts = { p1: 0, cpu: 0 };
+    match.tiebreak = false;
+    match.msg = '';
+    match.winner = null;
+    courtSwapped = false;
+    totalGamesPlayed = 0;
+    matchServer = 'p1';
+    currentServer = 'p1';
+    serveAttempt = 1;
+}
+
+function getServeSideInfo(server) {
+    const ptsSum = match.pts.p1 + match.pts.cpu;
+    const isDeuceSide = ptsSum % 2 === 0; // par = Deuce (derecha del sacador), impar = Ad (izquierda)
+    const serverFighter = server === 'p1' ? p1 : cpu;
+    const onBottom = serverFighter.onBottom;
+
+    // Desde la perspectiva de la cámara (mirando hacia arriba):
+    // Si sacador está abajo: Deuce = derecha (midX..right), Ad = izquierda (left..midX). Cruzado opuesto: Ad arriba (left..midX) o Deuce arriba (midX..right).
+    // Si sacador está arriba: Deuce = izquierda (left..midX), Ad = derecha (midX..right). Cruzado opuesto: Ad abajo (midX..right) o Deuce abajo (left..midX).
+    let serveX;
+    let box;
+
+    if (onBottom) {
+        serveX = isDeuceSide ? COURT.midX + 68 : COURT.midX - 68;
+        box = isDeuceSide
+            ? { left: COURT.left, right: COURT.midX, top: COURT.topServiceY, bottom: COURT.netY, label: 'AD (CRUZADO)' }
+            : { left: COURT.midX, right: COURT.right, top: COURT.topServiceY, bottom: COURT.netY, label: 'DEUCE (CRUZADO)' };
+    } else {
+        serveX = isDeuceSide ? COURT.midX - 68 : COURT.midX + 68;
+        box = isDeuceSide
+            ? { left: COURT.midX, right: COURT.right, top: COURT.netY, bottom: COURT.bottomServiceY, label: 'AD (CRUZADO)' }
+            : { left: COURT.left, right: COURT.midX, top: COURT.netY, bottom: COURT.bottomServiceY, label: 'DEUCE (CRUZADO)' };
+    }
+
+    return { isDeuceSide, serveX, box };
+}
+
+function resetServe(server, keepAttempt = false) {
+    if (pointTimer) { clearTimeout(pointTimer); pointTimer = null; }
+    currentServer = server;
+    if (!keepAttempt) serveAttempt = 1;
+    serveInFlight = false;
     ball.server = server;
     ball.owner = server;
     ball.active = false;
     ball.bouncesInHalf = 0;
-    p1 = makeFighter(p1Id, true);
-    cpu = makeFighter(cpuId, false);
-    ball.x = server === 'p1' ? p1.x + 18 : cpu.x - 18;
-    ball.y = server === 'p1' ? p1.y - 24 : cpu.y + 24;
-    ball.z = 26;
-    ball.vx = 0; ball.vy = 0; ball.vz = 0;
-    screenState = 'SERVE';
+
+    p1 = makeFighter(p1Id, true, true);
+    cpu = makeFighter(cpuId, false, true);
+
+    const p1Info = getServeSideInfo('p1');
+    const cpuInfo = getServeSideInfo('cpu');
+
+    if (server === 'p1') {
+        p1.x = p1Info.serveX;
+        serveTargetBox = p1Info.box;
+        cpu.x = (serveTargetBox.left + serveTargetBox.right) / 2;
+        const dirY = p1.onBottom ? -1 : 1;
+        ball.x = p1.x + (p1.onBottom ? 12 : -12);
+        ball.y = p1.y + dirY * 18;
+        ball.z = 16;
+        ball.vz = 0;
+        screenState = 'SERVE_READY';
+    } else {
+        cpu.x = cpuInfo.serveX;
+        serveTargetBox = cpuInfo.box;
+        p1.x = (serveTargetBox.left + serveTargetBox.right) / 2;
+        const dirY = cpu.onBottom ? -1 : 1;
+        ball.x = cpu.x + (cpu.onBottom ? 12 : -12);
+        ball.y = cpu.y + dirY * 18;
+        ball.z = 26;
+        screenState = 'PLAY';
+        hitBall(cpu, false, true);
+    }
+    syncLabels();
 }
 
-function hitBall(fighter, isLob) {
-    const dirY = fighter.isPlayer ? -1 : 1;
-    const targetX = fighter.isPlayer
-        ? (input.left ? COURT.left + 55 : input.right ? COURT.right - 55 : 440 + (Math.random() - 0.5) * 180)
-        : 440 + (Math.random() - 0.5) * 260;
+function formatPointsDisplay() {
+    if (match.tiebreak) {
+        return `TB ${match.pts.p1}-${match.pts.cpu}`;
+    }
+    const labels = ['0', '15', '30', '40'];
+    const a = match.pts.p1;
+    const b = match.pts.cpu;
+    if (a >= 3 && b >= 3) {
+        if (a === b) return 'DEUCE';
+        return a > b ? `AD ${p1Id.toUpperCase()}` : `AD ${cpuId.toUpperCase()}`;
+    }
+    return `${labels[Math.min(3, a)]}-${labels[Math.min(3, b)]}`;
+}
 
-    const distY = Math.abs((fighter.isPlayer ? COURT.top + 85 : COURT.bottom - 85) - fighter.y);
-    const boost = (fighter.isPlayer && input.b) ? 1.25 : 1;
-    const flightTime = isLob ? 0.95 : 0.62;
+function applyTennisPoint(winner) {
+    const loser = winner === 'p1' ? 'cpu' : 'p1';
+    match.pts[winner]++;
+    serveAttempt = 1;
+
+    const wPts = match.pts[winner];
+    const lPts = match.pts[loser];
+
+    let gameWon = false;
+    if (match.tiebreak) {
+        if (wPts >= 7 && (wPts - lPts) >= 2) gameWon = true;
+    } else {
+        if (wPts >= 4 && (wPts - lPts) >= 2) gameWon = true;
+    }
+
+    if (!gameWon) {
+        return `${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()} PUNTO (${formatPointsDisplay()})`;
+    }
+
+    match.pts = { p1: 0, cpu: 0 };
+    match.tiebreak = false;
+    match.games[winner]++;
+    totalGamesPlayed++;
+
+    const wGames = match.games[winner];
+    const lGames = match.games[loser];
+    const setWon = (wGames >= 6 && (wGames - lGames) >= 2) || (wGames === 7 && lGames === 6);
+
+    let summary = `GAME ${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}`;
+
+    if (setWon) {
+        match.sets[winner]++;
+        match.games = { p1: 0, cpu: 0 };
+        matchServer = matchServer === 'p1' ? 'cpu' : 'p1';
+        summary = `SET ${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}`;
+
+        const sW = match.sets[winner];
+        const sL = match.sets[loser];
+        if (sW >= SETS_TO_WIN && (sW - sL) >= 2) {
+            match.winner = winner;
+            return `PARTIDO: ${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}`;
+        }
+    } else {
+        if (USE_TIEBREAK && match.games.p1 === 6 && match.games.cpu === 6) {
+            match.tiebreak = true;
+        }
+        matchServer = matchServer === 'p1' ? 'cpu' : 'p1';
+    }
+
+    if (totalGamesPlayed % 2 === 1) {
+        courtSwapped = !courtSwapped;
+        summary += ' · CAMBIO DE LADO';
+    }
+
+    return summary;
+}
+
+function handleServeFault(reason) {
+    serveInFlight = false;
+    if (serveAttempt === 1) {
+        serveAttempt = 2;
+        match.msg = `FALTA 1 (${reason}) · 2DO SAQUE`;
+        screenState = 'POINT_END';
+        syncLabels();
+        pointTimer = setTimeout(() => {
+            if (screenState === 'POINT_END') resetServe(currentServer, true);
+        }, 1100);
+    } else {
+        const winner = currentServer === 'p1' ? 'cpu' : 'p1';
+        awardPoint(winner, `DOBLE FALTA · ${reason}`);
+    }
+}
+
+function hitBall(fighter, isLob, isServe = false) {
+    const dirY = fighter.onBottom ? -1 : 1;
+    let targetX;
+    let targetY;
+
+    if (isServe) {
+        const info = getServeSideInfo(fighter.isPlayer ? 'p1' : 'cpu');
+        serveTargetBox = info.box;
+        serveInFlight = true;
+
+        // Pequeña probabilidad de falla en saque para hacer realista el 1er/2do saque
+        const missChance = fighter.isPlayer ? 0.14 : 0.1;
+        if (Math.random() < missChance) {
+            targetX = Math.random() < 0.5 ? COURT.left - 35 : COURT.right + 35;
+            targetY = dirY < 0 ? COURT.top - 25 : COURT.bottom + 25;
+        } else {
+            targetX = info.box.left + 26 + Math.random() * (info.box.right - info.box.left - 52);
+            targetY = info.box.top + 20 + Math.random() * (info.box.bottom - info.box.top - 40);
+        }
+    } else {
+        serveInFlight = false;
+        if (fighter.isPlayer) {
+            if (input.left) targetX = COURT.left + 75;
+            else if (input.right) targetX = COURT.right - 75;
+            else targetX = COURT.midX + (Math.random() - 0.5) * 140;
+
+            if (dirY < 0) {
+                targetY = COURT.top + 60 + Math.random() * 95;
+            } else {
+                targetY = COURT.bottom - 175 + Math.random() * 95;
+            }
+        } else {
+            const aimSide = Math.random() < 0.5 ? -1 : 1;
+            targetX = COURT.midX + aimSide * (60 + Math.random() * 145);
+            targetX = Math.max(COURT.left + 48, Math.min(COURT.right - 48, targetX));
+            if (dirY > 0) {
+                targetY = COURT.bottom - 175 + Math.random() * 95;
+            } else {
+                targetY = COURT.top + 60 + Math.random() * 95;
+            }
+        }
+    }
+
+    const dx = targetX - ball.x;
+    const dy = targetY - ball.y;
+    const flightTime = isLob ? 1.28 : (isServe ? 0.96 : 0.98);
 
     ball.active = true;
     ball.owner = fighter.isPlayer ? 'p1' : 'cpu';
     ball.bouncesInHalf = 0;
-    ball.vx = (targetX - ball.x) / flightTime;
-    ball.vy = dirY * (distY / flightTime) * boost;
-    ball.vz = isLob ? 240 : 145;
-    ball.z = Math.max(ball.z, 12);
+    ball.vx = dx / flightTime;
+    ball.vy = dy / flightTime;
+    ball.vz = isLob ? 245 : (isServe ? 185 : 145);
+    ball.z = Math.max(ball.z, 18);
 
     fighter.anim = 'swing';
     fighter.animTimer = 0.28;
-    fighter.hitCooldown = 0.32;
+    fighter.hitCooldown = 0.34;
     fighter.swingType = isLob ? 'lob' : 'forehand';
 }
 
 function updateFighter(f, dt) {
     if (f.hitCooldown > 0) f.hitCooldown -= dt;
-    if (f.dashTimer > 0) f.dashTimer -= dt;
     if (f.animTimer > 0) {
         f.animTimer -= dt;
         if (f.animTimer <= 0) f.anim = 'idle';
     }
 
+    const inServe = screenState === 'SERVE_READY' || screenState === 'SERVE_TOSS';
     let mx = 0, my = 0;
+
     if (f.isPlayer) {
-        if (input.left) mx -= 1;
-        if (input.right) mx += 1;
-        if (input.up) my -= 1;
-        if (input.down) my += 1;
-    } else {
-        const targetX = ball.active && ball.owner === 'p1' ? ball.x : 440;
-        const targetY = ball.active && ball.owner === 'p1' ? Math.min(COURT.netY - 35, Math.max(COURT.top + 20, ball.y - 30)) : 255;
-        if (Math.abs(targetX - f.x) > 10) mx = Math.sign(targetX - f.x) * 0.72;
-        if (Math.abs(targetY - f.y) > 12) my = Math.sign(targetY - f.y) * 0.55;
+        if (!inServe) {
+            if (input.left) mx -= 1;
+            if (input.right) mx += 1;
+            if (input.up) my -= 1;
+            if (input.down) my += 1;
+        }
+        f.boosted = screenState === 'PLAY' && input.b;
+    } else if (!inServe) {
+        const oppBall = ball.active && ball.owner === 'p1';
+        const targetX = oppBall ? Math.max(COURT.left + 35, Math.min(COURT.right - 35, ball.x)) : COURT.midX;
+        const targetY = f.onBottom
+            ? (oppBall ? Math.max(COURT.netY + 58, Math.min(COURT.bottomServeY - 10, ball.y + 45)) : COURT.bottomServeY - 55)
+            : (oppBall ? Math.max(COURT.topServeY + 10, Math.min(COURT.netY - 58, ball.y - 45)) : COURT.topServeY + 55);
+        if (Math.abs(targetX - f.x) > 8) mx = Math.sign(targetX - f.x) * 0.72;
+        if (Math.abs(targetY - f.y) > 10) my = Math.sign(targetY - f.y) * 0.58;
     }
 
-    const speed = (f.isPlayer && input.b && screenState === 'PLAY') ? 340 : 250;
-    const accel = 14;
-    f.vx += (mx * speed - f.vx) * Math.min(1, accel * dt);
-    f.vy += (my * speed - f.vy) * Math.min(1, accel * dt);
+    const baseSpeed = f.isPlayer ? (f.boosted ? 235 : 165) : 138;
+    const accel = 11;
+    f.vx += (mx * baseSpeed - f.vx) * Math.min(1, accel * dt);
+    f.vy += (my * baseSpeed - f.vy) * Math.min(1, accel * dt);
 
     f.x += f.vx * dt;
     f.y += f.vy * dt;
 
-    f.x = Math.max(COURT.left - 15, Math.min(COURT.right + 15, f.x));
-    if (f.isPlayer) {
-        f.y = Math.max(COURT.netY + 24, Math.min(COURT.bottom + 45, f.y));
+    if (inServe && f.isPlayer) {
+        f.x = getServeSideInfo('p1').serveX;
+        f.y = f.onBottom ? COURT.bottomServeY : COURT.topServeY;
+    } else if (f.onBottom) {
+        f.x = Math.max(COURT.left - 12, Math.min(COURT.right + 12, f.x));
+        f.y = Math.max(COURT.netY + 34, Math.min(COURT.bottomServeY + 12, f.y));
     } else {
-        f.y = Math.max(COURT.top - 25, Math.min(COURT.netY - 24, f.y));
+        f.x = Math.max(COURT.left - 12, Math.min(COURT.right + 12, f.x));
+        f.y = Math.max(COURT.topServeY - 12, Math.min(COURT.netY - 34, f.y));
     }
 
     if (f.anim !== 'swing') {
-        if (Math.hypot(f.vx, f.vy) > 25) {
+        if (Math.hypot(f.vx, f.vy) > 18) {
             f.anim = 'run';
             if (Math.abs(f.vx) > Math.abs(f.vy)) f.facing = f.vx < 0 ? 'left' : 'right';
             else f.facing = f.vy < 0 ? 'up' : 'down';
         } else {
             f.anim = 'idle';
-            f.facing = f.isPlayer ? 'up' : 'down';
+            f.facing = f.onBottom ? 'up' : 'down';
         }
     }
 
-    // Golpe automático por proximidad si se presiona A o en IA
     const distBall = Math.hypot(ball.x - f.x, ball.y - f.y);
-    const canHit = screenState === 'PLAY' && f.hitCooldown <= 0 && distBall < 58 && ball.z < 75;
-    if (canHit && (f.isPlayer ? input.a : ball.owner === 'p1' && ball.y < COURT.netY)) {
-        hitBall(f, f.isPlayer && input.b);
+    const canHit = screenState === 'PLAY' && f.hitCooldown <= 0 && distBall < 66 && ball.z < 92;
+    if (canHit && f.isPlayer) {
+        if (input.a && !prevA) hitBall(f, false, false);
+        else if (input.b && !prevB) hitBall(f, true, false);
+    } else if (canHit && !f.isPlayer && ball.owner === 'p1') {
+        const ballInCpuHalf = f.onBottom ? ball.y > COURT.netY : ball.y < COURT.netY;
+        if (ballInCpuHalf) hitBall(f, Math.random() < 0.2, false);
     }
 }
 
 function awardPoint(winner, reason) {
-    score[winner] += 15;
-    score.msg = `${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()} ANOTA (${reason})`;
+    serveInFlight = false;
+    const tennisResult = applyTennisPoint(winner);
+    match.msg = `${tennisResult} (${reason})`;
+
+    if (match.winner) {
+        screenState = 'MATCH_END';
+        syncLabels();
+        return;
+    }
+
     screenState = 'POINT_END';
-    setTimeout(() => {
-        if (screenState === 'POINT_END') resetServe(winner);
-    }, 1100);
+    syncLabels();
+    pointTimer = setTimeout(() => {
+        if (screenState === 'POINT_END') resetServe(matchServer, false);
+    }, 1350);
 }
 
 function update(dt) {
     const aPressed = input.a && !prevA;
-    prevA = input.a;
+    const bPressed = input.b && !prevB;
 
-    if (screenState === 'SELECT_P1' || screenState === 'SELECT_CPU') {
+    if (screenState === 'MATCH_END') {
         if (aPressed) {
-            if (screenState === 'SELECT_P1') {
-                p1Id = ROSTER[selectIndex];
-                const nextCpu = ROSTER.find(id => id !== p1Id);
-                selectIndex = ROSTER.indexOf(nextCpu);
-                screenState = 'SELECT_CPU';
-            } else {
-                cpuId = ROSTER[selectIndex];
-                if (cpuId === p1Id) return;
-                resetServe('p1');
-            }
+            resetMatchScore();
+            resetServe(matchServer, false);
+        } else if (bPressed) {
+            resetMatchScore();
+            screenState = 'SELECT_P1';
+            selectIndex = ROSTER.indexOf(p1Id);
+            syncLabels();
         }
+        prevA = input.a; prevB = input.b;
         return;
     }
 
-    if (screenState === 'SERVE') {
+    if (screenState === 'SELECT_P1' || screenState === 'SELECT_CPU') {
+        if (bPressed && screenState === 'SELECT_CPU') {
+            screenState = 'SELECT_P1';
+            selectIndex = ROSTER.indexOf(p1Id);
+            syncLabels();
+        } else if (aPressed) {
+            if (screenState === 'SELECT_P1') {
+                p1Id = ROSTER[selectIndex];
+                selectIndex = (selectIndex + 1) % ROSTER.length;
+                screenState = 'SELECT_CPU';
+            } else {
+                const chosenCpu = ROSTER[selectIndex];
+                if (chosenCpu !== p1Id) {
+                    cpuId = chosenCpu;
+                    resetMatchScore();
+                    resetServe(matchServer, false);
+                }
+            }
+            syncLabels();
+        }
+        prevA = input.a; prevB = input.b;
+        return;
+    }
+
+    if (screenState === 'SERVE_READY') {
         updateFighter(p1, dt);
         updateFighter(cpu, dt);
-        if (ball.server === 'p1') {
-            ball.x = p1.x + 18;
-            ball.y = p1.y - 24;
-            if (aPressed) {
-                screenState = 'PLAY';
-                hitBall(p1, input.b);
-            }
-        } else {
-            ball.x = cpu.x - 18;
-            ball.y = cpu.y + 24;
-            screenState = 'PLAY';
-            hitBall(cpu, false);
+        const dirY = p1.onBottom ? -1 : 1;
+        ball.x = p1.x + (p1.onBottom ? 14 : -14);
+        ball.y = p1.y + dirY * 18;
+        ball.z = 16;
+        if (aPressed) {
+            ball.vz = 230;
+            p1.anim = 'swing';
+            p1.animTimer = 0.25;
+            screenState = 'SERVE_TOSS';
+            syncLabels();
         }
+        prevA = input.a; prevB = input.b;
+        return;
+    }
+
+    if (screenState === 'SERVE_TOSS') {
+        updateFighter(p1, dt);
+        updateFighter(cpu, dt);
+        const dirY = p1.onBottom ? -1 : 1;
+        ball.x = p1.x + (p1.onBottom ? 14 : -14);
+        ball.y = p1.y + dirY * 24;
+        ball.vz -= 430 * dt;
+        ball.z += ball.vz * dt;
+
+        if (aPressed && ball.z >= 24) {
+            screenState = 'PLAY';
+            syncLabels();
+            hitBall(p1, bPressed, true);
+        } else if (ball.z <= 12 && ball.vz < 0) {
+            handleServeFault('SIN IMPACTO');
+        }
+        prevA = input.a; prevB = input.b;
         return;
     }
 
@@ -426,43 +752,66 @@ function update(dt) {
         const prevY = ball.y;
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
-        ball.vz -= 520 * dt;
+        ball.vz -= 390 * dt;
         ball.z += ball.vz * dt;
 
         if (ball.z <= 0) {
             ball.z = 0;
-            ball.vz = Math.abs(ball.vz) * 0.62;
-            ball.vx *= 0.85;
-            ball.vy *= 0.85;
+            ball.vz = Math.abs(ball.vz) * 0.58;
+            ball.vx *= 0.86;
+            ball.vy *= 0.86;
             ball.bouncesInHalf++;
+
+            if (serveInFlight && ball.bouncesInHalf === 1) {
+                serveInFlight = false;
+                const box = serveTargetBox;
+                const inServiceBox = box && ball.x >= box.left && ball.x <= box.right && ball.y >= box.top && ball.y <= box.bottom;
+                if (!inServiceBox) {
+                    handleServeFault('NO CRUZADO');
+                    prevA = input.a; prevB = input.b;
+                    return;
+                }
+            }
 
             const inBounds = ball.x >= COURT.left && ball.x <= COURT.right && ball.y >= COURT.top && ball.y <= COURT.bottom;
             if (!inBounds) {
                 awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'FUERA');
+                prevA = input.a; prevB = input.b;
                 return;
             }
             if (ball.bouncesInHalf >= 2) {
-                awardPoint(ball.y > COURT.netY ? 'cpu' : 'p1', 'DOBLE PIQUE');
+                const ballInBottom = ball.y > COURT.netY;
+                const p1InBottom = !courtSwapped;
+                awardPoint(ballInBottom === p1InBottom ? 'cpu' : 'p1', 'DOBLE PIQUE');
+                prevA = input.a; prevB = input.b;
                 return;
             }
         }
 
         const crossedNet = (prevY < COURT.netY && ball.y >= COURT.netY) || (prevY > COURT.netY && ball.y <= COURT.netY);
         if (crossedNet) {
-            if (ball.z < 36) {
-                awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'RED');
+            if (ball.z < 34) {
+                if (serveInFlight) {
+                    handleServeFault('RED');
+                } else {
+                    awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'RED');
+                }
+                prevA = input.a; prevB = input.b;
                 return;
             }
             ball.bouncesInHalf = 0;
         }
     }
+
+    syncLabels();
+    prevA = input.a;
+    prevB = input.b;
 }
 
 function drawFighter(f, time) {
     const sheet = assets.chars[f.id];
     if (!sheet) return;
 
-    // Sombra en el piso
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
     ctx.ellipse(f.x, f.y + 4, 22, 9, 0, 0, Math.PI * 2);
@@ -473,11 +822,10 @@ function drawFighter(f, time) {
 
     if (f.anim === 'swing') {
         img = sheet.swings;
-        const step = Math.floor(time * 16) % 4;
-        col = step;
+        col = Math.floor(time * 14) % 4;
         row = f.swingType === 'lob' ? 2 : 0;
     } else if (f.anim === 'run') {
-        const step = Math.floor(time * 10) % 2;
+        const step = Math.floor(time * 9) % 2;
         if (f.facing === 'up') { row = 1; col = step; }
         else if (f.facing === 'down') { row = 0; col = 0; }
         else { row = 0; col = 2 + step; }
@@ -486,7 +834,7 @@ function drawFighter(f, time) {
         col = 0;
     }
 
-    const scale = f.isPlayer ? 1.55 : 1.25;
+    const scale = f.onBottom ? 1.48 : 1.22;
     const drawW = FRAME * scale;
     const drawH = FRAME * scale;
 
@@ -511,56 +859,87 @@ function draw(time) {
     }
 
     if (screenState === 'SELECT_P1' || screenState === 'SELECT_CPU') {
-        ctx.fillStyle = 'rgba(2, 18, 6, 0.92)';
-        ctx.fillRect(60, 90, 760, 580);
+        ctx.fillStyle = 'rgba(2, 18, 6, 0.93)';
+        ctx.fillRect(50, 95, 780, 575);
         ctx.strokeStyle = '#00ff66';
         ctx.lineWidth = 4;
-        ctx.strokeRect(60, 90, 760, 580);
+        ctx.strokeRect(50, 95, 780, 575);
 
         ctx.fillStyle = '#ffcc00';
         ctx.font = 'bold 34px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(screenState === 'SELECT_P1' ? 'ELIGE TU JUGADOR (A)' : 'ELIGE RIVAL CPU (A)', 440, 165);
+        ctx.fillText(screenState === 'SELECT_P1' ? 'ELIGE TU JUGADOR (A)' : 'ELIGE RIVAL CPU (A)', 440, 168);
 
         ROSTER.forEach((name, idx) => {
-            const x = 130 + idx * 175;
+            const x = 115 + idx * 180;
             const y = 260;
             const disabled = screenState === 'SELECT_CPU' && name === p1Id;
             const selected = idx === selectIndex;
 
-            ctx.fillStyle = disabled ? '#222' : '#062610';
-            ctx.fillRect(x, y, 135, 190);
-            ctx.strokeStyle = selected ? '#ffcc00' : '#00ff66';
+            ctx.fillStyle = disabled ? '#202822' : '#062610';
+            ctx.fillRect(x, y, 140, 195);
+            ctx.strokeStyle = disabled ? '#44554a' : (selected ? '#ffcc00' : '#00ff66');
             ctx.lineWidth = selected ? 5 : 2;
-            ctx.strokeRect(x, y, 135, 190);
+            ctx.strokeRect(x, y, 140, 195);
 
             const port = assets.chars[name]?.portrait;
             if (port && port.complete && port.naturalWidth > 0) {
-                ctx.drawImage(port, x + 19, y + 18, 96, 96);
+                ctx.drawImage(port, x + 22, y + 18, 96, 96);
             }
-            ctx.fillStyle = disabled ? '#666' : '#fff';
+            ctx.fillStyle = disabled ? '#66776c' : '#fff';
             ctx.font = 'bold 20px Courier New';
-            ctx.fillText(name.toUpperCase(), x + 67, y + 155);
+            ctx.fillText(name.toUpperCase(), x + 70, y + 158);
         });
 
         ctx.fillStyle = '#00ff66';
-        ctx.font = '22px Courier New';
-        ctx.fillText(`JUGADOR: ${p1Id.toUpperCase()}  |  RIVAL: ${screenState === 'SELECT_CPU' ? ROSTER[selectIndex].toUpperCase() : '---'}`, 440, 540);
+        ctx.font = '21px Courier New';
+        ctx.fillText(
+            `JUGADOR: ${p1Id.toUpperCase()}  |  RIVAL: ${screenState === 'SELECT_CPU' ? (ROSTER[selectIndex] === p1Id ? 'MISMO (CAMBIA)' : ROSTER[selectIndex].toUpperCase()) : '---'}`,
+            440, 540
+        );
+        ctx.fillStyle = '#aaa';
+        ctx.font = '18px Courier New';
+        ctx.fillText('B: Volver a elegir jugador', 440, 595);
         ctx.textAlign = 'left';
         return;
     }
 
-    // Ordenar personajes por profundidad Y
+    // Recuadro objetivo de saque cruzado
+    if ((screenState === 'SERVE_READY' || screenState === 'SERVE_TOSS' || serveInFlight) && serveTargetBox) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 204, 0, 0.18)';
+        ctx.strokeStyle = '#ffcc00';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 6]);
+        ctx.fillRect(
+            serveTargetBox.left,
+            serveTargetBox.top,
+            serveTargetBox.right - serveTargetBox.left,
+            serveTargetBox.bottom - serveTargetBox.top
+        );
+        ctx.strokeRect(
+            serveTargetBox.left,
+            serveTargetBox.top,
+            serveTargetBox.right - serveTargetBox.left,
+            serveTargetBox.bottom - serveTargetBox.top
+        );
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffcc00';
+        ctx.font = 'bold 16px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(serveTargetBox.label, (serveTargetBox.left + serveTargetBox.right) / 2, (serveTargetBox.top + serveTargetBox.bottom) / 2 + 6);
+        ctx.restore();
+    }
+
     const fighters = [p1, cpu].sort((a, b) => a.y - b.y);
     fighters.forEach(f => drawFighter(f, time));
 
-    // Sombra y pelota 2.5D
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
     ctx.ellipse(ball.x, ball.y, 9, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const r = 8 + ball.z * 0.08;
+    const r = 8 + ball.z * 0.07;
     ctx.fillStyle = '#d9ff33';
     ctx.beginPath();
     ctx.arc(ball.x, ball.y - ball.z, r, 0, Math.PI * 2);
@@ -569,28 +948,56 @@ function draw(time) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // HUD simple
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillRect(16, 14, 340, 54);
+    // Marcador sets / games / puntos / saque
+    ctx.fillStyle = 'rgba(0,0,0,0.82)';
+    ctx.fillRect(14, 12, 620, 74);
     ctx.strokeStyle = '#00ff66';
     ctx.lineWidth = 2;
-    ctx.strokeRect(16, 14, 340, 54);
-    ctx.fillStyle = '#ffcc00';
-    ctx.font = 'bold 20px Courier New';
-    ctx.fillText(`${p1Id.toUpperCase()} ${score.p1} - ${score.cpu} ${cpuId.toUpperCase()}`, 30, 48);
+    ctx.strokeRect(14, 12, 620, 74);
 
-    if (screenState === 'SERVE') {
+    ctx.fillStyle = '#ffcc00';
+    ctx.font = 'bold 18px Courier New';
+    ctx.fillText(
+        `${p1Id.toUpperCase()} S:${match.sets.p1} G:${match.games.p1}  -  ${cpuId.toUpperCase()} S:${match.sets.cpu} G:${match.games.cpu}`,
+        26, 40
+    );
+    ctx.fillStyle = '#00ff66';
+    ctx.font = 'bold 15px Courier New';
+    ctx.fillText(
+        `PTS: ${formatPointsDisplay()}  |  SAQUE ${serveAttempt}/2: ${currentServer === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}  |  ${courtSwapped ? 'LADO B' : 'LADO A'}`,
+        26, 70
+    );
+
+    if (screenState === 'SERVE_READY' || screenState === 'SERVE_TOSS') {
+        const sideName = (match.pts.p1 + match.pts.cpu) % 2 === 0 ? 'DEUCE' : 'AD';
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(175, 686, 530, 46);
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 26px Courier New';
+        ctx.font = 'bold 20px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText('PRESIONA A PARA SACAR', 440, 695);
+        ctx.fillText(
+            screenState === 'SERVE_READY'
+                ? `SAQUE ${serveAttempt}/2 (${sideName}): A LANZAR`
+                : 'A: GOLPEAR CRUZADO',
+            440, 717
+        );
         ctx.textAlign = 'left';
     }
-    if (screenState === 'POINT_END') {
+    if (screenState === 'POINT_END' || screenState === 'MATCH_END') {
+        ctx.fillStyle = 'rgba(0,0,0,0.86)';
+        ctx.fillRect(90, 345, 700, 92);
+        ctx.strokeStyle = '#ffcc00';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(90, 345, 700, 92);
         ctx.fillStyle = '#ffcc00';
-        ctx.font = 'bold 30px Courier New';
+        ctx.font = 'bold 24px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(score.msg, 440, 390);
+        ctx.fillText(match.msg, 440, 388);
+        if (screenState === 'MATCH_END') {
+            ctx.fillStyle = '#fff';
+            ctx.font = '18px Courier New';
+            ctx.fillText('A: Revancha  |  B: Elegir personajes', 440, 422);
+        }
         ctx.textAlign = 'left';
     }
 }
@@ -626,15 +1033,28 @@ function bindControls() {
         const el = document.getElementById(id);
         el.addEventListener('pointerdown', e => { e.preventDefault(); input[key] = true; el.classList.add('pressed'); });
         window.addEventListener('pointerup', () => { input[key] = false; el.classList.remove('pressed'); });
+        window.addEventListener('pointercancel', () => { input[key] = false; el.classList.remove('pressed'); });
     };
     bindAction('btn-a', 'a');
     bindAction('btn-b', 'b');
 
     window.addEventListener('keydown', e => {
-        if (e.code === 'ArrowUp' || e.code === 'KeyW') { input.up = true; if (screenState.startsWith('SELECT')) selectIndex = (selectIndex - 1 + ROSTER.length) % ROSTER.length; }
-        if (e.code === 'ArrowDown' || e.code === 'KeyS') { input.down = true; if (screenState.startsWith('SELECT')) selectIndex = (selectIndex + 1) % ROSTER.length; }
-        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { if (e.code === 'ArrowLeft') { input.left = true; if (screenState.startsWith('SELECT')) selectIndex = (selectIndex - 1 + ROSTER.length) % ROSTER.length; } }
-        if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+            input.up = true;
+            if (screenState.startsWith('SELECT')) selectIndex = (selectIndex - 1 + ROSTER.length) % ROSTER.length;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+            input.down = true;
+            if (screenState.startsWith('SELECT')) selectIndex = (selectIndex + 1) % ROSTER.length;
+        }
+        if (e.code === 'ArrowLeft') {
+            input.left = true;
+            if (screenState.startsWith('SELECT')) selectIndex = (selectIndex - 1 + ROSTER.length) % ROSTER.length;
+        }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            input.right = true;
+            if (screenState.startsWith('SELECT')) selectIndex = (selectIndex + 1) % ROSTER.length;
+        }
         if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'KeyA') input.a = true;
         if (e.code === 'KeyX' || e.code === 'KeyB') input.b = true;
     });
@@ -650,6 +1070,7 @@ function bindControls() {
 
 loadAssets();
 bindControls();
+syncLabels();
 requestAnimationFrame(loop);
 </script>
 </body>
