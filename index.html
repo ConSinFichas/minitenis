@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Partido de tenis</title>
+    <title>CSF - Tennis GBC</title>
 <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
 
@@ -103,7 +103,7 @@
     canvas {
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
         image-rendering: pixelated;
         display: block;
     }
@@ -198,7 +198,7 @@
     </div>
 
     <div id="game-screen">
-        <canvas id="gameCanvas" width="880" height="766"></canvas>
+        <canvas id="gameCanvas" width="640" height="580"></canvas>
     </div>
 
     <div class="brand-title">〰️ Con Sin Fichas 〰️</div>
@@ -220,7 +220,7 @@
     </div>
 
     <div class="footer-shortcuts">
-        <span>Palanca/WASD: Mover & Apuntar</span>
+        <span>Palanca/WASD: Mover &amp; Apuntar</span>
         <span>A: Lanzar/Golpear | B: Globo/Turbo</span>
     </div>
 </div>
@@ -233,7 +233,11 @@ const PIVOT_Y = 60;
 const SETS_TO_WIN = 4;
 const USE_TIEBREAK = true;
 
-// Mapa exacto de move.png (7 columnas x 2 filas de 64x64)
+const WORLD_W = 880;
+const WORLD_H = 766;
+const VIEW_W = 640;
+const VIEW_H = 580;
+
 const MOVE_MAP = {
     down:       { idle: [0, 0], run: [[0, 0], [1, 0]] },
     down_right: { idle: [2, 0], run: [[2, 0], [2, 0]] },
@@ -282,8 +286,10 @@ let currentServer = 'p1';
 let totalGamesPlayed = 0;
 let serveAttempt = 1;
 let serveInFlight = false;
+let serveLandedInBox = false;
 let serveTargetBox = null;
 
+const cam = { x: WORLD_W / 2, y: WORLD_H / 2 };
 let shotAim = { x: 0, y: 0, active: false, timer: 0 };
 
 const match = {
@@ -384,8 +390,7 @@ function updateMoveVector() {
 function vectorToOctant(vx, vy, fallbackDir) {
     const speed = Math.hypot(vx, vy);
     if (speed < 18) return fallbackDir;
-    const angle = Math.atan2(vy, vx); // -PI..PI
-    const deg = (angle * 180) / Math.PI;
+    const deg = (Math.atan2(vy, vx) * 180) / Math.PI;
     if (deg >= -22.5 && deg < 22.5) return 'right';
     if (deg >= 22.5 && deg < 67.5) return 'down_right';
     if (deg >= 67.5 && deg < 112.5) return 'down';
@@ -458,6 +463,7 @@ function resetServe(server, keepAttempt = false) {
     currentServer = server;
     if (!keepAttempt) serveAttempt = 1;
     serveInFlight = false;
+    serveLandedInBox = false;
     shotAim.active = false;
     shotAim.timer = 0;
     ball.server = server;
@@ -480,6 +486,7 @@ function resetServe(server, keepAttempt = false) {
         ball.y = p1.y + dirY * 18;
         ball.z = 16;
         ball.vz = 0;
+        cam.y = p1.onBottom ? 495 : 270;
         screenState = 'SERVE_READY';
     } else {
         cpu.x = cpuInfo.serveX;
@@ -489,6 +496,7 @@ function resetServe(server, keepAttempt = false) {
         ball.x = cpu.x + (cpu.onBottom ? 12 : -12);
         ball.y = cpu.y + dirY * 18;
         ball.z = 26;
+        cam.y = cpu.onBottom ? 495 : 270;
         screenState = 'PLAY';
         hitBall(cpu, false, true);
     }
@@ -496,9 +504,7 @@ function resetServe(server, keepAttempt = false) {
 }
 
 function formatPointsDisplay() {
-    if (match.tiebreak) {
-        return `TB ${match.pts.p1}-${match.pts.cpu}`;
-    }
+    if (match.tiebreak) return `TB ${match.pts.p1}-${match.pts.cpu}`;
     const labels = ['0', '15', '30', '40'];
     const a = match.pts.p1;
     const b = match.pts.cpu;
@@ -516,13 +522,7 @@ function applyTennisPoint(winner) {
 
     const wPts = match.pts[winner];
     const lPts = match.pts[loser];
-
-    let gameWon = false;
-    if (match.tiebreak) {
-        if (wPts >= 7 && (wPts - lPts) >= 2) gameWon = true;
-    } else {
-        if (wPts >= 4 && (wPts - lPts) >= 2) gameWon = true;
-    }
+    const gameWon = match.tiebreak ? (wPts >= 7 && (wPts - lPts) >= 2) : (wPts >= 4 && (wPts - lPts) >= 2);
 
     if (!gameWon) {
         return `${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()} PUNTO (${formatPointsDisplay()})`;
@@ -544,7 +544,6 @@ function applyTennisPoint(winner) {
         match.games = { p1: 0, cpu: 0 };
         matchServer = matchServer === 'p1' ? 'cpu' : 'p1';
         summary = `SET ${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}`;
-
         const sW = match.sets[winner];
         const sL = match.sets[loser];
         if (sW >= SETS_TO_WIN && (sW - sL) >= 2) {
@@ -552,9 +551,7 @@ function applyTennisPoint(winner) {
             return `PARTIDO: ${winner === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}`;
         }
     } else {
-        if (USE_TIEBREAK && match.games.p1 === 6 && match.games.cpu === 6) {
-            match.tiebreak = true;
-        }
+        if (USE_TIEBREAK && match.games.p1 === 6 && match.games.cpu === 6) match.tiebreak = true;
         matchServer = matchServer === 'p1' ? 'cpu' : 'p1';
     }
 
@@ -562,12 +559,12 @@ function applyTennisPoint(winner) {
         courtSwapped = !courtSwapped;
         summary += ' · CAMBIO DE LADO';
     }
-
     return summary;
 }
 
 function handleServeFault(reason) {
     serveInFlight = false;
+    serveLandedInBox = false;
     if (serveAttempt === 1) {
         serveAttempt = 2;
         match.msg = `FALTA 1 (${reason}) · 2DO SAQUE`;
@@ -575,7 +572,7 @@ function handleServeFault(reason) {
         syncLabels();
         pointTimer = setTimeout(() => {
             if (screenState === 'POINT_END') resetServe(currentServer, true);
-        }, 1100);
+        }, 1050);
     } else {
         const winner = currentServer === 'p1' ? 'cpu' : 'p1';
         awardPoint(winner, `DOBLE FALTA · ${reason}`);
@@ -591,25 +588,28 @@ function hitBall(fighter, isLob, isServe = false) {
         const info = getServeSideInfo(fighter.isPlayer ? 'p1' : 'cpu');
         serveTargetBox = info.box;
         serveInFlight = true;
+        serveLandedInBox = false;
 
         const aimX = fighter.isPlayer ? input.x : 0;
         const aimY = fighter.isPlayer ? input.y : 0;
         const boxCenterX = (info.box.left + info.box.right) / 2;
-        const boxSpanX = (info.box.right - info.box.left) * 0.42;
+        const boxSpanX = (info.box.right - info.box.left) * 0.36;
 
-        const missChance = fighter.isPlayer ? 0.12 : 0.09;
+        // Alta probabilidad de caer adentro del cuadro cruzado
+        const missChance = fighter.isPlayer ? 0.11 : 0.08;
         if (Math.random() < missChance) {
-            targetX = aimX < 0 ? COURT.left - 35 : COURT.right + 35;
-            targetY = dirY < 0 ? COURT.top - 25 : COURT.bottom + 25;
+            targetX = aimX < 0 ? COURT.left - 28 : COURT.right + 28;
+            targetY = dirY < 0 ? COURT.top - 22 : COURT.bottom + 22;
         } else {
-            targetX = boxCenterX + aimX * boxSpanX + (Math.random() - 0.5) * 18;
+            targetX = boxCenterX + aimX * boxSpanX + (Math.random() - 0.5) * 14;
             const depthBias = dirY < 0
-                ? (aimY < -0.25 ? 0.25 : aimY > 0.25 ? 0.85 : 0.55)
-                : (aimY > 0.25 ? 0.25 : aimY < -0.25 ? 0.85 : 0.55);
+                ? (aimY < -0.25 ? 0.25 : aimY > 0.25 ? 0.82 : 0.55)
+                : (aimY > 0.25 ? 0.25 : aimY < -0.25 ? 0.82 : 0.55);
             targetY = info.box.top + (info.box.bottom - info.box.top) * depthBias;
         }
     } else {
         serveInFlight = false;
+        serveLandedInBox = false;
         if (fighter.isPlayer) {
             const aimX = Math.max(-1, Math.min(1, input.x * 1.15));
             const aimY = Math.max(-1, Math.min(1, input.y * 1.15));
@@ -629,13 +629,11 @@ function hitBall(fighter, isLob, isServe = false) {
             shotAim.timer = 0.35;
         } else {
             const aimSide = Math.random() < 0.5 ? -1 : 1;
-            targetX = COURT.midX + aimSide * (60 + Math.random() * 145);
+            targetX = COURT.midX + aimSide * (55 + Math.random() * 140);
             targetX = Math.max(COURT.left + 48, Math.min(COURT.right - 48, targetX));
-            if (dirY > 0) {
-                targetY = COURT.bottom - 175 + Math.random() * 95;
-            } else {
-                targetY = COURT.top + 60 + Math.random() * 95;
-            }
+            targetY = dirY > 0
+                ? COURT.bottom - 175 + Math.random() * 95
+                : COURT.top + 60 + Math.random() * 95;
         }
     }
 
@@ -651,8 +649,8 @@ function hitBall(fighter, isLob, isServe = false) {
     ball.vz = isLob ? 245 : (isServe ? 185 : 145);
     ball.z = Math.max(ball.z, 18);
 
-    fighter.anim = isServe ? 'serve' : 'swing';
-    fighter.animDuration = isServe ? 0.42 : 0.28;
+    fighter.anim = 'swing';
+    fighter.animDuration = 0.28;
     fighter.animTimer = fighter.animDuration;
     fighter.hitCooldown = 0.34;
     fighter.swingType = isLob ? 'lob' : 'forehand';
@@ -660,7 +658,7 @@ function hitBall(fighter, isLob, isServe = false) {
 
 function updateFighter(f, dt) {
     if (f.hitCooldown > 0) f.hitCooldown -= dt;
-    if (f.animTimer > 0) {
+    if (f.animTimer > 0 && f.anim !== 'serve_hold') {
         f.animTimer -= dt;
         if (f.animTimer <= 0) f.anim = 'idle';
     }
@@ -721,12 +719,17 @@ function updateFighter(f, dt) {
         else if (input.b && !prevB) hitBall(f, true, false);
     } else if (canHit && !f.isPlayer && ball.owner === 'p1') {
         const ballInCpuHalf = f.onBottom ? ball.y > COURT.netY : ball.y < COURT.netY;
-        if (ballInCpuHalf) hitBall(f, Math.random() < 0.2, false);
+        if (ballInCpuHalf) {
+            serveInFlight = false;
+            serveLandedInBox = false;
+            hitBall(f, Math.random() < 0.2, false);
+        }
     }
 }
 
 function awardPoint(winner, reason) {
     serveInFlight = false;
+    serveLandedInBox = false;
     const tennisResult = applyTennisPoint(winner);
     match.msg = `${tennisResult} (${reason})`;
 
@@ -741,6 +744,28 @@ function awardPoint(winner, reason) {
     pointTimer = setTimeout(() => {
         if (screenState === 'POINT_END') resetServe(matchServer, false);
     }, 1350);
+}
+
+function updateCamera(dt) {
+    let targetX = WORLD_W / 2;
+    let targetY = WORLD_H / 2;
+
+    if (screenState === 'SERVE_READY' || screenState === 'SERVE_TOSS') {
+        targetX = p1.x;
+        targetY = p1.onBottom ? 510 : 255;
+    } else if (screenState === 'PLAY') {
+        targetX = WORLD_W / 2 + (ball.x - WORLD_W / 2) * 0.28;
+        targetY = ball.y * 0.72 + p1.y * 0.28;
+    }
+
+    const halfW = VIEW_W / 2;
+    const halfH = VIEW_H / 2;
+    targetX = Math.max(halfW, Math.min(WORLD_W - halfW, targetX));
+    targetY = Math.max(halfH, Math.min(WORLD_H - halfH, targetY));
+
+    const smooth = Math.min(1, 6.5 * dt);
+    cam.x += (targetX - cam.x) * smooth;
+    cam.y += (targetY - cam.y) * smooth;
 }
 
 function update(dt) {
@@ -764,6 +789,7 @@ function update(dt) {
             selectIndex = ROSTER.indexOf(p1Id);
             syncLabels();
         }
+        updateCamera(dt);
         prevA = input.a; prevB = input.b;
         return;
     }
@@ -800,13 +826,12 @@ function update(dt) {
         ball.y = p1.y + dirY * 18;
         ball.z = 16;
         if (aPressed) {
-            ball.vz = 230;
-            p1.anim = 'serve';
-            p1.animDuration = 0.55;
-            p1.animTimer = p1.animDuration;
+            ball.vz = 235;
+            p1.anim = 'serve_hold'; // Mantiene pose arriba hasta golpear
             screenState = 'SERVE_TOSS';
             syncLabels();
         }
+        updateCamera(dt);
         prevA = input.a; prevB = input.b;
         return;
     }
@@ -817,16 +842,18 @@ function update(dt) {
         const dirY = p1.onBottom ? -1 : 1;
         ball.x = p1.x + (p1.onBottom ? 14 : -14);
         ball.y = p1.y + dirY * 24;
-        ball.vz -= 430 * dt;
+        ball.vz -= 340 * dt; // Ventana cómoda para golpear en el aire
         ball.z += ball.vz * dt;
 
-        if (aPressed && ball.z >= 24) {
+        if (aPressed && ball.z >= 22) {
             screenState = 'PLAY';
             syncLabels();
             hitBall(p1, bPressed, true);
         } else if (ball.z <= 12 && ball.vz < 0) {
+            p1.anim = 'idle';
             handleServeFault('SIN IMPACTO');
         }
+        updateCamera(dt);
         prevA = input.a; prevB = input.b;
         return;
     }
@@ -849,26 +876,38 @@ function update(dt) {
             ball.bouncesInHalf++;
 
             if (serveInFlight && ball.bouncesInHalf === 1) {
-                serveInFlight = false;
                 const box = serveTargetBox;
                 const inServiceBox = box && ball.x >= box.left && ball.x <= box.right && ball.y >= box.top && ball.y <= box.bottom;
                 if (!inServiceBox) {
                     handleServeFault('NO CRUZADO');
+                    updateCamera(dt);
                     prevA = input.a; prevB = input.b;
                     return;
                 }
+                serveLandedInBox = true;
             }
 
             const inBounds = ball.x >= COURT.left && ball.x <= COURT.right && ball.y >= COURT.top && ball.y <= COURT.bottom;
             if (!inBounds) {
-                awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'FUERA');
+                if (serveInFlight) {
+                    handleServeFault('FUERA');
+                } else {
+                    awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'FUERA');
+                }
+                updateCamera(dt);
                 prevA = input.a; prevB = input.b;
                 return;
             }
             if (ball.bouncesInHalf >= 2) {
-                const ballInBottom = ball.y > COURT.netY;
-                const p1InBottom = !courtSwapped;
-                awardPoint(ballInBottom === p1InBottom ? 'cpu' : 'p1', 'DOBLE PIQUE');
+                if (serveInFlight && serveLandedInBox) {
+                    // Saque válido que el rival no devolvió => ACE para el sacador
+                    awardPoint(ball.server, 'ACE');
+                } else {
+                    const ballInBottom = ball.y > COURT.netY;
+                    const p1InBottom = !courtSwapped;
+                    awardPoint(ballInBottom === p1InBottom ? 'cpu' : 'p1', 'DOBLE PIQUE');
+                }
+                updateCamera(dt);
                 prevA = input.a; prevB = input.b;
                 return;
             }
@@ -882,6 +921,7 @@ function update(dt) {
                 } else {
                     awardPoint(ball.owner === 'p1' ? 'cpu' : 'p1', 'RED');
                 }
+                updateCamera(dt);
                 prevA = input.a; prevB = input.b;
                 return;
             }
@@ -889,6 +929,7 @@ function update(dt) {
         }
     }
 
+    updateCamera(dt);
     syncLabels();
     prevA = input.a;
     prevB = input.b;
@@ -907,10 +948,10 @@ function drawFighter(f, time) {
     let col = 0;
     let row = f.onBottom ? 1 : 0;
 
-    if (f.anim === 'serve') {
+    if (f.anim === 'serve_hold') {
         img = sheet.serve;
-        const progress = 1 - Math.max(0, f.animTimer / Math.max(0.01, f.animDuration));
-        col = Math.min(3, Math.floor(progress * 4));
+        row = f.onBottom ? 1 : 0;
+        col = ball.vz >= 0 ? 2 : 3; // Pose sostenida con bola arriba
     } else if (f.anim === 'swing') {
         img = sheet.swing;
         const progress = 1 - Math.max(0, f.animTimer / Math.max(0.01, f.animDuration));
@@ -919,14 +960,13 @@ function drawFighter(f, time) {
         const entry = MOVE_MAP[f.dir] || MOVE_MAP[f.onBottom ? 'up' : 'down'];
         if (f.anim === 'run') {
             const frames = entry.run;
-            const idx = Math.floor(time * 9) % frames.length;
-            [col, row] = frames[idx];
+            [col, row] = frames[Math.floor(time * 9) % frames.length];
         } else {
             [col, row] = entry.idle;
         }
     }
 
-    const scale = f.onBottom ? 1.48 : 1.22;
+    const scale = f.onBottom ? 1.52 : 1.24;
     const drawW = FRAME * scale;
     const drawH = FRAME * scale;
 
@@ -940,63 +980,68 @@ function drawFighter(f, time) {
 
 function draw(time) {
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (assets.court.complete && assets.court.naturalWidth > 0) {
-        ctx.drawImage(assets.court, 0, 0, canvas.width, canvas.height);
-    } else {
-        ctx.fillStyle = '#8b2f23';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
+    ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
     if (screenState === 'SELECT_P1' || screenState === 'SELECT_CPU') {
-        ctx.fillStyle = 'rgba(2, 18, 6, 0.93)';
-        ctx.fillRect(50, 95, 780, 575);
+        if (assets.court.complete && assets.court.naturalWidth > 0) {
+            ctx.drawImage(assets.court, 0, 0, WORLD_W, WORLD_H, 0, 0, VIEW_W, VIEW_H);
+        }
+        ctx.fillStyle = 'rgba(2, 18, 6, 0.94)';
+        ctx.fillRect(28, 56, VIEW_W - 56, VIEW_H - 112);
         ctx.strokeStyle = '#00ff66';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(50, 95, 780, 575);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(28, 56, VIEW_W - 56, VIEW_H - 112);
 
         ctx.fillStyle = '#ffcc00';
-        ctx.font = 'bold 34px Courier New';
+        ctx.font = 'bold 26px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(screenState === 'SELECT_P1' ? 'ELIGE TU JUGADOR (A)' : 'ELIGE RIVAL CPU (A)', 440, 168);
+        ctx.fillText(screenState === 'SELECT_P1' ? 'ELIGE TU JUGADOR (A)' : 'ELIGE RIVAL CPU (A)', VIEW_W / 2, 118);
 
         ROSTER.forEach((name, idx) => {
-            const x = 115 + idx * 180;
-            const y = 260;
+            const x = 58 + idx * 134;
+            const y = 185;
             const disabled = screenState === 'SELECT_CPU' && name === p1Id;
             const selected = idx === selectIndex;
 
             ctx.fillStyle = disabled ? '#202822' : '#062610';
-            ctx.fillRect(x, y, 140, 195);
+            ctx.fillRect(x, y, 114, 165);
             ctx.strokeStyle = disabled ? '#44554a' : (selected ? '#ffcc00' : '#00ff66');
-            ctx.lineWidth = selected ? 5 : 2;
-            ctx.strokeRect(x, y, 140, 195);
+            ctx.lineWidth = selected ? 4 : 2;
+            ctx.strokeRect(x, y, 114, 165);
 
             const port = assets.chars[name]?.portrait;
             if (port && port.complete && port.naturalWidth > 0) {
-                ctx.drawImage(port, x + 22, y + 18, 96, 96);
+                ctx.drawImage(port, x + 17, y + 14, 80, 80);
             }
             ctx.fillStyle = disabled ? '#66776c' : '#fff';
-            ctx.font = 'bold 20px Courier New';
-            ctx.fillText(name.toUpperCase(), x + 70, y + 158);
+            ctx.font = 'bold 17px Courier New';
+            ctx.fillText(name.toUpperCase(), x + 57, y + 134);
         });
 
         ctx.fillStyle = '#00ff66';
-        ctx.font = '21px Courier New';
+        ctx.font = '16px Courier New';
         ctx.fillText(
-            `JUGADOR: ${p1Id.toUpperCase()}  |  RIVAL: ${screenState === 'SELECT_CPU' ? (ROSTER[selectIndex] === p1Id ? 'MISMO (CAMBIA)' : ROSTER[selectIndex].toUpperCase()) : '---'}`,
-            440, 540
+            `P1: ${p1Id.toUpperCase()} | CPU: ${screenState === 'SELECT_CPU' ? (ROSTER[selectIndex] === p1Id ? 'MISMO' : ROSTER[selectIndex].toUpperCase()) : '---'}`,
+            VIEW_W / 2, 415
         );
         ctx.fillStyle = '#aaa';
-        ctx.font = '18px Courier New';
-        ctx.fillText('B: Volver a elegir jugador', 440, 595);
+        ctx.font = '14px Courier New';
+        ctx.fillText('B: Volver a elegir jugador', VIEW_W / 2, 455);
         ctx.textAlign = 'left';
         return;
     }
 
+    ctx.save();
+    ctx.translate(VIEW_W / 2 - cam.x, VIEW_H / 2 - cam.y);
+
+    if (assets.court.complete && assets.court.naturalWidth > 0) {
+        ctx.drawImage(assets.court, 0, 0, WORLD_W, WORLD_H);
+    } else {
+        ctx.fillStyle = '#8b2f23';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    }
+
     if (shotAim.active && screenState === 'PLAY') {
-        ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -1005,7 +1050,6 @@ function draw(time) {
         ctx.moveTo(shotAim.x, shotAim.y - 10);
         ctx.lineTo(shotAim.x, shotAim.y + 10);
         ctx.stroke();
-        ctx.restore();
     }
 
     const fighters = [p1, cpu].sort((a, b) => a.y - b.y);
@@ -1025,54 +1069,58 @@ function draw(time) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    ctx.restore();
+
+    // HUD fijo en pantalla de consola
     ctx.fillStyle = 'rgba(0,0,0,0.82)';
-    ctx.fillRect(14, 12, 620, 74);
+    ctx.fillRect(10, 10, 480, 58);
     ctx.strokeStyle = '#00ff66';
     ctx.lineWidth = 2;
-    ctx.strokeRect(14, 12, 620, 74);
+    ctx.strokeRect(10, 10, 480, 58);
 
     ctx.fillStyle = '#ffcc00';
-    ctx.font = 'bold 18px Courier New';
+    ctx.font = 'bold 14px Courier New';
     ctx.fillText(
-        `${p1Id.toUpperCase()} S:${match.sets.p1} G:${match.games.p1}  -  ${cpuId.toUpperCase()} S:${match.sets.cpu} G:${match.games.cpu}`,
-        26, 40
+        `${p1Id.toUpperCase()} S:${match.sets.p1} G:${match.games.p1} - ${cpuId.toUpperCase()} S:${match.sets.cpu} G:${match.games.cpu}`,
+        20, 32
     );
     ctx.fillStyle = '#00ff66';
-    ctx.font = 'bold 15px Courier New';
+    ctx.font = 'bold 12px Courier New';
     ctx.fillText(
-        `PTS: ${formatPointsDisplay()}  |  SAQUE ${serveAttempt}/2: ${currentServer === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()}  |  ${courtSwapped ? 'LADO B' : 'LADO A'}`,
-        26, 70
+        `PTS:${formatPointsDisplay()} | SAQUE ${serveAttempt}/2:${currentServer === 'p1' ? p1Id.toUpperCase() : cpuId.toUpperCase()} | ${courtSwapped ? 'LADO B' : 'LADO A'}`,
+        20, 56
     );
 
     if (screenState === 'SERVE_READY' || screenState === 'SERVE_TOSS') {
         const sideName = (match.pts.p1 + match.pts.cpu) % 2 === 0 ? 'DEUCE' : 'AD';
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(175, 686, 530, 46);
+        ctx.fillRect(90, VIEW_H - 52, VIEW_W - 180, 38);
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 20px Courier New';
+        ctx.font = 'bold 16px Courier New';
         ctx.textAlign = 'center';
         ctx.fillText(
             screenState === 'SERVE_READY'
                 ? `SAQUE ${serveAttempt}/2 (${sideName}): A LANZAR`
-                : 'A: GOLPEAR CRUZADO',
-            440, 717
+                : 'A: GOLPEAR EN EL AIRE',
+            VIEW_W / 2, VIEW_H - 27
         );
         ctx.textAlign = 'left';
     }
+
     if (screenState === 'POINT_END' || screenState === 'MATCH_END') {
-        ctx.fillStyle = 'rgba(0,0,0,0.86)';
-        ctx.fillRect(90, 345, 700, 92);
+        ctx.fillStyle = 'rgba(0,0,0,0.88)';
+        ctx.fillRect(46, VIEW_H / 2 - 44, VIEW_W - 92, 88);
         ctx.strokeStyle = '#ffcc00';
         ctx.lineWidth = 3;
-        ctx.strokeRect(90, 345, 700, 92);
+        ctx.strokeRect(46, VIEW_H / 2 - 44, VIEW_W - 92, 88);
         ctx.fillStyle = '#ffcc00';
-        ctx.font = 'bold 24px Courier New';
+        ctx.font = 'bold 19px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(match.msg, 440, 388);
+        ctx.fillText(match.msg, VIEW_W / 2, VIEW_H / 2 - 4);
         if (screenState === 'MATCH_END') {
             ctx.fillStyle = '#fff';
-            ctx.font = '18px Courier New';
-            ctx.fillText('A: Revancha  |  B: Elegir personajes', 440, 422);
+            ctx.font = '14px Courier New';
+            ctx.fillText('A: Revancha  |  B: Elegir personajes', VIEW_W / 2, VIEW_H / 2 + 26);
         }
         ctx.textAlign = 'left';
     }
